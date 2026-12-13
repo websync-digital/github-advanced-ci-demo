@@ -1,0 +1,43 @@
+name: Reusable Release
+
+on:
+  workflow_call:
+
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract version
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "$VERSION" > VERSION
+          
+          echo "# Release $GITHUB_REF_NAME" > CHANGELOG.md
+          
+          git log -10 --pretty=format:"- %s" >> CHANGELOG.md
+
+      - name: Build release
+      
+        run: |
+          mkdir -p dist
+          zip dist/release.zip \
+            app.py test_app.py requirements.txt VERSION CHANGELOG.md
+            
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: dist/release.zip
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/release.zip
